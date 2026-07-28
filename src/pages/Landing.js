@@ -91,9 +91,9 @@ function Landing() {
         style={{
           ...(isScrolled
             ? {
-                backgroundColor: "rgba(10,12,20,0.92)",
+                backgroundColor: "rgba(6,20,16,0.92)",
                 backdropFilter: "blur(10px)",
-                boxShadow: "0 2px 16px rgba(0,0,0,0.25)",
+                boxShadow: "0 2px 16px rgba(6,20,16,0.25)",
               }
             : {}),
           transition: "background-color 0.25s ease, box-shadow 0.25s ease",
@@ -102,7 +102,7 @@ function Landing() {
         <div className="lp-nav-inner">
           <Link to="/" className="lp-brand">
   <img src={logo} alt="Knowora" className="lp-brand-logo" />
-  <span>Knowora</span>
+  <span style={isScrolled ? { color: "#ffffff" } : undefined}>Knowora</span>
 </Link>
 
           <nav className="lp-nav-links">
@@ -138,7 +138,7 @@ function Landing() {
         className="lp-hero"
         style={{
           backgroundImage:
-            "linear-gradient(180deg, rgba(8,12,24,0.78) 0%, rgba(8,12,24,0.88) 55%, rgba(8,12,24,0.96) 100%), url('https://images.pexels.com/photos/16588259/pexels-photo-16588259.jpeg?auto=compress&cs=tinysrgb&w=1920&q=80')",
+            "linear-gradient(180deg, rgba(6,20,16,0.80) 0%, rgba(6,20,16,0.88) 55%, rgba(6,20,16,0.96) 100%), url('https://images.pexels.com/photos/16588259/pexels-photo-16588259.jpeg?auto=compress&cs=tinysrgb&w=1920&q=80')",
           backgroundSize: "cover",
           backgroundPosition: "center 30%",
           backgroundRepeat: "no-repeat",
@@ -177,15 +177,15 @@ function Landing() {
 
           <div className="lp-hero-trust" style={{ color: "rgba(255,255,255,0.75)" }}>
             <span className="lp-trust-item">
-              <span className="lp-check">✓</span> Free plan — instant access
+              <span className="lp-check" style={{ color: "#4ADE80" }}>✓</span> Free plan — instant access
             </span>
             <span className="lp-trust-sep">|</span>
             <span className="lp-trust-item">
-              <span className="lp-check">✓</span> Any sport, any city
+              <span className="lp-check" style={{ color: "#4ADE80" }}>✓</span> Any sport, any city
             </span>
             <span className="lp-trust-sep">|</span>
             <span className="lp-trust-item">
-              <span className="lp-check">✓</span> Secure Firebase auth
+              <span className="lp-check" style={{ color: "#4ADE80" }}>✓</span> Secure Firebase auth
             </span>
           </div>
         </div>
@@ -235,7 +235,7 @@ function Landing() {
               className="lp-feature-card lp-feature-card--highlight"
               style={{
                 backgroundImage:
-                  "linear-gradient(160deg, rgba(30,10,50,0.88) 0%, rgba(20,8,40,0.93) 100%), url('https://images.pexels.com/photos/2202685/pexels-photo-2202685.jpeg?auto=compress&cs=tinysrgb&w=1200&q=80')",
+                  "linear-gradient(160deg, rgba(58,38,10,0.88) 0%, rgba(38,25,8,0.93) 100%), url('https://images.pexels.com/photos/2202685/pexels-photo-2202685.jpeg?auto=compress&cs=tinysrgb&w=1200&q=80')",
                 backgroundSize: "cover",
                 backgroundPosition: "center",
                 color: "#ffffff",
@@ -470,7 +470,7 @@ function Landing() {
         className="lp-cta-section"
         style={{
           backgroundImage:
-            "linear-gradient(180deg, rgba(6,10,20,0.85) 0%, rgba(6,10,20,0.92) 100%), url('https://images.pexels.com/photos/200986/pexels-photo-200986.jpeg?auto=compress&cs=tinysrgb&w=1920&q=80')",
+            "linear-gradient(180deg, rgba(6,20,16,0.85) 0%, rgba(6,20,16,0.92) 100%), url('https://images.pexels.com/photos/200986/pexels-photo-200986.jpeg?auto=compress&cs=tinysrgb&w=1920&q=80')",
           backgroundSize: "cover",
           backgroundPosition: "center",
           backgroundRepeat: "no-repeat",
@@ -481,7 +481,7 @@ function Landing() {
           <p style={{ color: "rgba(255,255,255,0.85)" }}>Join Knowora today — post or join your first match for free, no card needed.</p>
           <div className="lp-cta-actions">
             <Link to="/dashboard" className="lp-btn-primary lp-btn-lg">Create a free account</Link>
-            <Link to="/login" className="lp-btn-outline lp-btn-lg lp-btn-light">Already have an account?</Link>
+            <Link to="/login" className="lp-btn-outline lp-btn-lg lp-btn-light" style={{ color: "rgba(255,255,255,0.85)", borderColor: "rgba(255,255,255,0.4)" }}>Already have an account?</Link>
           </div>
         </div>
       </section>
