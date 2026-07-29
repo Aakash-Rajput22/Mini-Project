@@ -76,12 +76,7 @@ body {
   border-bottom: 1px solid rgba(255,255,255,0.08);
   margin-bottom: 16px;
 }
-.db-brand-logo {
-  width: 42px;
-  height: 42px;
-  object-fit: contain;
-  border-radius: 12px;
-}
+
 .db-brand-mark {
   width: 32px; height: 32px;
   border-radius: 9px;
@@ -320,6 +315,87 @@ body {
 .db-upgrade-btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
 
 /* ══ STAT CARDS ══ */
+/* ══ WALLET WIDGET ══ */
+.db-wallet-card {
+  background: #fff;
+  border: 1px solid var(--kn-line);
+  border-radius: 18px;
+  padding: 20px 26px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+  box-shadow: 0 1px 2px rgba(10,23,18,0.04);
+  position: relative;
+  overflow: hidden;
+}
+.db-wallet-card::before {
+  content: "";
+  position: absolute; top: 0; left: 0; right: 0; height: 3px;
+  background: linear-gradient(90deg, var(--kn-turf), var(--kn-gold));
+}
+
+.db-wallet-left { display: flex; align-items: center; gap: 16px; }
+
+.db-wallet-ico {
+  width: 52px; height: 52px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, var(--kn-turf-light), #d7f0e1);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 24px;
+  flex-shrink: 0;
+}
+
+.db-wallet-label {
+  font-size: 11px; font-weight: 700; letter-spacing: 0.06em;
+  text-transform: uppercase; color: var(--kn-faint);
+  margin-bottom: 2px;
+}
+
+.db-wallet-balance {
+  font-family: var(--font-display);
+  font-size: 26px; font-weight: 800; color: var(--kn-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.db-wallet-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.db-wallet-amt-btn {
+  padding: 8px 14px;
+  border-radius: 9px;
+  border: 1px solid var(--kn-line);
+  background: var(--kn-turf-light);
+  color: var(--kn-turf-dark);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s;
+  white-space: nowrap;
+}
+.db-wallet-amt-btn:hover:not(:disabled) { background: #d7f0e1; }
+.db-wallet-amt-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+.db-wallet-manage-link {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--kn-muted);
+  text-decoration: none;
+  margin-left: 6px;
+  white-space: nowrap;
+}
+.db-wallet-manage-link:hover { color: var(--kn-turf-dark); }
+
+@media (max-width: 640px) {
+  .db-wallet-card { flex-direction: column; align-items: flex-start; }
+  .db-wallet-right { width: 100%; }
+}
+
 .db-stats-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);

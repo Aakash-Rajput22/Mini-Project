@@ -29,6 +29,7 @@ function Landing() {
   const citiesCount = useCountUp(42);
   const [isScrolled, setIsScrolled] = useState(false);
   const [activeLink, setActiveLink] = useState(null);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const headerRef = useRef(null);
   const [headerHeight, setHeaderHeight] = useState(0);
 
@@ -37,6 +38,21 @@ function Landing() {
     handleScroll();
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
+
+  // Lock page scroll while the mobile menu is open, and auto-close it if
+  // the viewport is resized back up to desktop width.
+  useEffect(() => {
+    document.body.style.overflow = mobileMenuOpen ? "hidden" : "";
+    return () => { document.body.style.overflow = ""; };
+  }, [mobileMenuOpen]);
+
+  useEffect(() => {
+    const closeOnResize = () => {
+      if (window.innerWidth > 960) setMobileMenuOpen(false);
+    };
+    window.addEventListener("resize", closeOnResize);
+    return () => window.removeEventListener("resize", closeOnResize);
   }, []);
 
   useEffect(() => {
@@ -122,11 +138,43 @@ function Landing() {
           <div className="lp-nav-cta">
             <Link
               to="/login"
-              className={"lp-btn-ghost" + (isScrolled ? " lp-btn-ghost--on-dark" : "")}
+              className={"lp-btn-ghost lp-nav-login" + (isScrolled ? " lp-btn-ghost--on-dark" : "")}
             >
               Log in
             </Link>
             <Link to="/dashboard" className="lp-btn-primary">Get started</Link>
+            <button
+              className={"lp-hamburger" + (mobileMenuOpen ? " lp-hamburger--open" : "")}
+              onClick={() => setMobileMenuOpen((v) => !v)}
+              aria-label="Toggle menu"
+              aria-expanded={mobileMenuOpen}
+            >
+              <span style={isScrolled ? { background: "#fff" } : undefined} />
+              <span style={isScrolled ? { background: "#fff" } : undefined} />
+              <span style={isScrolled ? { background: "#fff" } : undefined} />
+            </button>
+          </div>
+        </div>
+
+        {/* MOBILE MENU PANEL */}
+        <div className={"lp-mobile-menu" + (mobileMenuOpen ? " lp-mobile-menu--open" : "")}>
+          {navLinks.map((link) => (
+            <a
+              key={link.id}
+              href={`#${link.id}`}
+              onClick={() => { setActiveLink(link.id); setMobileMenuOpen(false); }}
+              className={activeLink === link.id ? "lp-nav-active" : ""}
+            >
+              {link.label}
+            </a>
+          ))}
+          <div className="lp-mobile-menu-cta">
+            <Link to="/login" className="lp-btn-outline lp-btn-lg" style={{ color: "#fff", borderColor: "rgba(255,255,255,0.4)" }} onClick={() => setMobileMenuOpen(false)}>
+              Log in
+            </Link>
+            <Link to="/dashboard" className="lp-btn-primary lp-btn-lg" onClick={() => setMobileMenuOpen(false)}>
+              Get started
+            </Link>
           </div>
         </div>
       </header>

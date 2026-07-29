@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { onAuthStateChanged, signOut, deleteUser } from "firebase/auth";
+import { onAuthStateChanged, signOut, deleteUser, updatePassword, reauthenticateWithCredential, EmailAuthProvider } from "firebase/auth";
 import {
   doc,
   getDoc,
@@ -37,6 +37,8 @@ const DEFAULT_SETTINGS = {
   darkMode: false,
 };
 
+const SPORTS = ["Cricket", "Football", "Badminton", "Basketball", "Volleyball", "Tennis", "Other"];
+
 function Settings() {
   const navigate = useNavigate();
   const toast = useToast();
@@ -52,6 +54,19 @@ function Settings() {
   const [saving, setSaving] = useState("");
   const [unblocking, setUnblocking] = useState("");
   const [deleting, setDeleting] = useState(false);
+
+  // Preferred sports
+  const [preferredSports, setPreferredSports] = useState([]);
+  const [savingSports, setSavingSports] = useState(false);
+
+  // Change password
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmNewPassword, setConfirmNewPassword] = useState("");
+  const [changingPassword, setChangingPassword] = useState(false);
+
+  // Export data
+  const [exporting, setExporting] = useState(false);
 
   // Wallet
   const [walletBalance, setWalletBalance] = useState(0);
@@ -86,6 +101,7 @@ function Settings() {
           setBlockedUsers(blocked);
 
           setWalletBalance(data.walletBalance || 0);
+          setPreferredSports(Array.isArray(data.preferredSports) ? data.preferredSports : []);
           setReferralCount(data.referralCount || 0);
           setReferredBy(data.referredBy || null);
 
@@ -294,6 +310,92 @@ function Settings() {
     setRedeeming(false);
   };
 
+  /* ─────────────── PREFERRED SPORTS ─────────────── */
+
+  const toggleSport = async (sport) => {
+    const next = preferredSports.includes(sport)
+      ? preferredSports.filter((s) => s !== sport)
+      : [...preferredSports, sport];
+    setPreferredSports(next);
+    if (!currentUser) return;
+    setSavingSports(true);
+    try {
+      await setDoc(doc(db, "users", currentUser.uid), { preferredSports: next }, { merge: true });
+    } catch (e) {
+      console.error("Error saving preferred sports:", e);
+      toast.error("Could not save your sports. Please try again.");
+    }
+    setSavingSports(false);
+  };
+
+  /* ─────────────── CHANGE PASSWORD ─────────────── */
+
+  const handleChangePassword = async () => {
+    if (!currentUser) return;
+    if (!currentPassword || !newPassword || !confirmNewPassword) {
+      toast.error("Fill in all three password fields.");
+      return;
+    }
+    if (newPassword.length < 6) {
+      toast.error("New password must be at least 6 characters.");
+      return;
+    }
+    if (newPassword !== confirmNewPassword) {
+      toast.error("New password and confirmation don't match.");
+      return;
+    }
+
+    setChangingPassword(true);
+    try {
+      const credential = EmailAuthProvider.credential(currentUser.email, currentPassword);
+      await reauthenticateWithCredential(currentUser, credential);
+      await updatePassword(currentUser, newPassword);
+      toast.success("Password updated successfully.");
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmNewPassword("");
+    } catch (e) {
+      console.error("Error changing password:", e);
+      toast.error(
+        e.code === "auth/wrong-password" || e.code === "auth/invalid-credential"
+          ? "Current password is incorrect."
+          : "Could not change password. Please try again."
+      );
+    }
+    setChangingPassword(false);
+  };
+
+  /* ─────────────── EXPORT MY DATA ─────────────── */
+
+  const handleExportData = async () => {
+    if (!currentUser) return;
+    setExporting(true);
+    try {
+      const snap = await getDoc(doc(db, "users", currentUser.uid));
+      const data = snap.exists() ? snap.data() : {};
+      const exportPayload = {
+        uid: currentUser.uid,
+        email: currentUser.email,
+        exportedAt: new Date().toISOString(),
+        ...data,
+      };
+      const blob = new Blob([JSON.stringify(exportPayload, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "knowora-my-data.json";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      toast.success("Your data has been downloaded.");
+    } catch (e) {
+      console.error("Error exporting data:", e);
+      toast.error("Could not export your data. Please try again.");
+    }
+    setExporting(false);
+  };
+
   const handleUnblock = async (uid) => {
     if (!currentUser) return;
     setUnblocking(uid);
@@ -499,6 +601,28 @@ function Settings() {
                 </div>
               </div>
 
+              {/* PREFERRED SPORTS */}
+              <div className="db-section-card">
+                <div className="db-section-card-header">
+                  <span className="db-section-card-title">🏸 Preferred sports</span>
+                  <span className="db-section-card-sub">{savingSports ? "Saving..." : ""}</span>
+                </div>
+                <div className="kn-sports-grid">
+                  {SPORTS.map((s) => (
+                    <button
+                      key={s}
+                      className={"kn-sport-chip " + (preferredSports.includes(s) ? "kn-sport-chip--active" : "")}
+                      onClick={() => toggleSport(s)}
+                    >
+                      {s}
+                    </button>
+                  ))}
+                </div>
+                <p className="kn-settings-row-desc" style={{ padding: "0 22px 18px" }}>
+                  Matches in these sports get priority on your dashboard feed.
+                </p>
+              </div>
+
               {/* WALLET */}
               <div className="db-section-card">
                 <div className="db-section-card-header">
@@ -651,6 +775,71 @@ function Settings() {
                     ))}
                   </div>
                 )}
+              </div>
+
+              {/* SECURITY — CHANGE PASSWORD */}
+              <div className="db-section-card">
+                <div className="db-section-card-header">
+                  <span className="db-section-card-title">🔐 Security</span>
+                </div>
+                <div className="kn-password-form">
+                  <input
+                    type="password"
+                    placeholder="Current password"
+                    value={currentPassword}
+                    onChange={(e) => setCurrentPassword(e.target.value)}
+                    autoComplete="current-password"
+                  />
+                  <div className="kn-password-row">
+                    <input
+                      type="password"
+                      placeholder="New password"
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      autoComplete="new-password"
+                    />
+                    <input
+                      type="password"
+                      placeholder="Confirm new password"
+                      value={confirmNewPassword}
+                      onChange={(e) => setConfirmNewPassword(e.target.value)}
+                      autoComplete="new-password"
+                    />
+                  </div>
+                  <button
+                    className="kn-amount-btn kn-amount-btn--primary"
+                    style={{ alignSelf: "flex-start" }}
+                    onClick={handleChangePassword}
+                    disabled={changingPassword}
+                  >
+                    {changingPassword ? "Updating..." : "Update password"}
+                  </button>
+                  <p className="kn-settings-row-desc">
+                    Only works if you signed up with email &amp; password. Google sign-in accounts
+                    should manage their password through Google.
+                  </p>
+                </div>
+              </div>
+
+              {/* YOUR DATA */}
+              <div className="db-section-card">
+                <div className="db-section-card-header">
+                  <span className="db-section-card-title">📦 Your data</span>
+                </div>
+                <div className="kn-settings-list">
+                  <div className="kn-settings-row">
+                    <div>
+                      <div className="kn-settings-row-title">Download your data</div>
+                      <div className="kn-settings-row-desc">
+                        Get a copy of your Knowora profile, points, wallet balance and settings as a
+                        JSON file.
+                      </div>
+                    </div>
+                    <button className="kn-unblock-btn" onClick={handleExportData} disabled={exporting}>
+                      {exporting ? "Preparing..." : "Download"}
+                    </button>
+                  </div>
+                </div>
               </div>
 
               {/* ACCOUNT / DANGER ZONE */}

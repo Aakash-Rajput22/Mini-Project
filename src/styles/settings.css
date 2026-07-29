@@ -214,3 +214,51 @@
   .kn-wallet-box { flex-direction: column; }
   .kn-wallet-amounts { width: 100%; }
 }
+
+/* ══ PREFERRED SPORTS ══ */
+.kn-sports-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 18px 22px 4px;
+}
+.kn-sport-chip {
+  padding: 8px 16px;
+  border-radius: 100px;
+  border: 1px solid var(--kn-line, #E7EBE7);
+  background: #f8faf8;
+  color: var(--kn-text, #10201A);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.kn-sport-chip:hover { background: #eef2ef; }
+.kn-sport-chip--active {
+  background: linear-gradient(135deg, var(--kn-turf, #12805A), var(--kn-turf-dark, #0B6647));
+  border-color: transparent;
+  color: #fff;
+}
+
+/* ══ CHANGE PASSWORD ══ */
+.kn-password-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px 22px 22px;
+}
+.kn-password-row { display: flex; gap: 12px; flex-wrap: wrap; }
+.kn-password-form input {
+  padding: 10px 13px;
+  border: 1px solid var(--kn-line, #E7EBE7);
+  border-radius: 9px;
+  font-size: 14px;
+  color: var(--kn-text, #10201A);
+  flex: 1;
+  min-width: 160px;
+}
+.kn-password-form input:focus { outline: none; border-color: var(--kn-turf, #12805A); box-shadow: 0 0 0 3px rgba(18,128,90,0.1); }
+
+@media (max-width: 640px) {
+  .kn-password-row { flex-direction: column; }
+}

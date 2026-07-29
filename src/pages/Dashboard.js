@@ -1,13 +1,17 @@
-import logo from "../assets/knowora-logo.png";
 import { Link, useNavigate } from "react-router-dom";
 import { signOut, onAuthStateChanged } from "firebase/auth";
 import { auth, db } from "../firebase/firebase";
 import { useState, useEffect } from "react";
-import { doc, getDoc, updateDoc, deleteField, collection, query, where, getDocs } from "firebase/firestore";
+import { doc, getDoc, updateDoc, deleteField, collection, query, where, getDocs, increment } from "firebase/firestore";
 import { Skeleton, SkeletonList } from "../components/Skeleton";
+import { useToast } from "../components/Toast";
 import "../styles/dashboard.css";
 
+const BACKEND_URL = "https://mini-project-backend-4kid.onrender.com";
+const WALLET_QUICK_AMOUNTS = [100, 200, 500];
+
 function Dashboard() {
+  const toast = useToast();
   const navigate = useNavigate();
   const [userData, setUserData] = useState(null);
   const [currentUser, setCurrentUser] = useState(null);
@@ -15,6 +19,8 @@ function Dashboard() {
   const [timeLeft, setTimeLeft] = useState("");
   const [timePercent, setTimePercent] = useState(100);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [walletBalance, setWalletBalance] = useState(0);
+  const [addingMoney, setAddingMoney] = useState(false);
 
   const [myMatchStats, setMyMatchStats] = useState({
     joinedCount: 0,
@@ -184,6 +190,7 @@ function Dashboard() {
         const data = snap.data();
         setUserData(data);
         if (data.role === "admin") setIsAdmin(true);
+        setWalletBalance(data.walletBalance || 0);
       }
       fetchMatchStats(user.uid, snap.exists() && Array.isArray(snap.data().following) ? snap.data().following : []);
     });
@@ -236,9 +243,77 @@ function Dashboard() {
     return () => clearInterval(interval);
   }, [userData, currentUser]);
 
+  const handleAddMoney = async (amount) => {
+    if (!currentUser || !amount || amount <= 0) return;
+    setAddingMoney(true);
+    try {
+      const res = await fetch(BACKEND_URL + "/create-order", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ type: "wallet_topup", amount }),
+      });
+      const data = await res.json();
+      if (data.error) {
+        toast.error(data.error);
+        setAddingMoney(false);
+        return;
+      }
+      const options = {
+        key: data.keyId,
+        amount: data.amount,
+        currency: data.currency,
+        name: "Knowora",
+        description: `Add ₹${amount} to wallet`,
+        order_id: data.orderId,
+        handler: async (response) => {
+          try {
+            const vRes = await fetch(BACKEND_URL + "/verify-payment", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                order_id: response.razorpay_order_id,
+                payment_id: response.razorpay_payment_id,
+                signature: response.razorpay_signature,
+              }),
+            });
+            const vData = await vRes.json();
+            if (vData.verified) {
+              await updateDoc(doc(db, "users", currentUser.uid), {
+                walletBalance: increment(amount),
+              });
+              setWalletBalance((prev) => prev + amount);
+              toast.success(`₹${amount} added to your wallet!`);
+            } else {
+              toast.error("Payment verification failed. Wallet not credited.");
+            }
+          } catch (e) {
+            console.error("Error crediting wallet:", e);
+          }
+          setAddingMoney(false);
+        },
+        modal: { ondismiss: () => setAddingMoney(false) },
+        prefill: { email: currentUser.email },
+        theme: { color: "#12805A" },
+      };
+      const rzp = new window.Razorpay(options);
+      rzp.open();
+    } catch (e) {
+      console.error("Error starting wallet top-up:", e);
+      toast.error("Could not start payment. Please try again.");
+      setAddingMoney(false);
+    }
+  };
+
   const handleLogout = async () => { await signOut(auth); navigate("/login"); };
 
   const requireLogin = () => navigate("/login");
+
+  const greeting = () => {
+    const h = new Date().getHours();
+    if (h < 12) return "Good morning";
+    if (h < 17) return "Good afternoon";
+    return "Good evening";
+  };
 
   const planColor = (plan) => {
     if (plan === "Gold") return "db-badge--gold";
@@ -362,10 +437,9 @@ function Dashboard() {
       <aside className="db-sidebar">
         <div className="db-sidebar-top">
           <div className="db-brand">
-  <img src={logo} alt="Knowora" className="db-brand-logo" />
-  <span className="db-brand-name">Knowora</span>
-</div>
-
+            <span className="db-brand-mark">K</span>
+            <span className="db-brand-name">Knowora</span>
+          </div>
           <nav className="db-nav">
             <span className="db-nav-label">Main</span>
             <Link to="/dashboard" className="db-nav-item db-nav-item--active">
@@ -440,7 +514,11 @@ function Dashboard() {
         {/* TOPBAR */}
         <header className="db-topbar">
           <div>
-            <h1 className="db-page-title">Dashboard</h1>
+            <h1 className="db-page-title">
+              {isGuest
+                ? "Dashboard"
+                : `${greeting()}, ${(userData?.name || "there").split(" ")[0]} 👋`}
+            </h1>
             <p className="db-page-sub">
               {new Date().toLocaleDateString("en-IN", { weekday:"long", day:"numeric", month:"long", year:"numeric" })}
             </p>
@@ -608,6 +686,34 @@ function Dashboard() {
                   <i className="ti ti-bolt" aria-hidden="true"></i>
                   {plan !== "Free" ? " Change plan" : " Upgrade plan"}
                 </button>
+              </div>
+            </div>
+          )}
+
+          {/* WALLET */}
+          {!isGuest && (
+            <div className="db-wallet-card">
+              <div className="db-wallet-left">
+                <div className="db-wallet-ico">💰</div>
+                <div>
+                  <p className="db-wallet-label">Wallet balance</p>
+                  <p className="db-wallet-balance">₹{walletBalance}</p>
+                </div>
+              </div>
+              <div className="db-wallet-right">
+                {WALLET_QUICK_AMOUNTS.map((amt) => (
+                  <button
+                    key={amt}
+                    className="db-wallet-amt-btn"
+                    onClick={() => handleAddMoney(amt)}
+                    disabled={addingMoney}
+                  >
+                    + ₹{amt}
+                  </button>
+                ))}
+                <Link to="/settings" className="db-wallet-manage-link">
+                  Manage in Settings →
+                </Link>
               </div>
             </div>
           )}
